@@ -27,6 +27,7 @@ use Yoast\PHPUnitPolyfills\TestCases\TestCase;
  * @see Zend_Validate_Hostname
  */
 require_once 'Zend/Validate/Hostname.php';
+require_once 'Zend/Validate/EmailAddress.php';
 
 
 /**
@@ -70,6 +71,7 @@ class Zend_Validate_HostnameTest extends TestCase
      */
     protected function tear_down()
     {
+        Zend_Validate_Hostname::setDefaultValidateTldDns(true);
         if (PHP_VERSION_ID < 50600) {
             iconv_set_encoding('internal_encoding', $this->_origEncoding);
         } else {
@@ -569,6 +571,32 @@ class Zend_Validate_HostnameTest extends TestCase
 
         $validator = new Zend_Validate_Hostname(['tldDns' => false]);
         $this->assertFalse($validator->getValidateTldDns());
+    }
+
+    public function testDefaultTldDnsAppliesToNewValidatorsOnly()
+    {
+        $this->assertTrue(Zend_Validate_Hostname::getDefaultValidateTldDns());
+
+        Zend_Validate_Hostname::setDefaultValidateTldDns(false);
+
+        $this->assertFalse(Zend_Validate_Hostname::getDefaultValidateTldDns());
+        $this->assertFalse((new Zend_Validate_Hostname())->getValidateTldDns());
+        $this->assertFalse((new Zend_Validate_Hostname(Zend_Validate_Hostname::ALLOW_DNS))->getValidateTldDns());
+        $this->assertTrue((new Zend_Validate_Hostname(['tldDns' => true]))->getValidateTldDns());
+        $this->assertFalse((new Zend_Validate_EmailAddress())->getHostnameValidator()->getValidateTldDns());
+        $this->assertTrue($this->_validator->getValidateTldDns(), 'a validator created before keeps its option');
+    }
+
+    public function testDefaultTldDnsOffRejectsUnknownTldWithoutLookup()
+    {
+        Zend_Validate_Hostname::setDefaultValidateTldDns(false);
+        $validator = new Zend_Validate_HostnameTest_DnsStub();
+        $validator->delegated = ['newtld'];
+
+        $this->assertFalse($validator->isValid('example.newtld'));
+        $this->assertArrayHasKey(Zend_Validate_Hostname::UNKNOWN_TLD, $validator->getMessages());
+        $this->assertSame([], $validator->lookups);
+        $this->assertTrue($validator->isValid('example.com'));
     }
 
     public function testUnknownTldIsLookedUpInDns()
