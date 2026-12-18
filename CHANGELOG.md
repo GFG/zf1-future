@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+* Zend_Validate_Hostname::setDefaultValidateTldDns() sets the `tldDns` option of every validator created afterwards that does not set it, including the hostname validator of Zend_Validate_EmailAddress, so an application can turn the DNS lookup of unknown TLDs off in one place.
+
 ## [1.25.3] - 2026-11-03
 
 ### Changed

@@ -1930,6 +1930,13 @@ class Zend_Validate_Hostname extends Zend_Validate_Abstract
     protected static $_tldDnsCache = [];
 
     /**
+     * Value of the tldDns option for validators that do not set it
+     *
+     * @var bool
+     */
+    protected static $_defaultTldDns = true;
+
+    /**
      * Sets validator options
      *
      * @see http://www.iana.org/cctld/specifications-policies-cctlds-01apr02.htm  Technical Specifications for ccTLDs
@@ -1957,8 +1964,33 @@ class Zend_Validate_Hostname extends Zend_Validate_Abstract
             $options = $temp;
         }
 
-        $options += $this->_options;
+        $options += ['tldDns' => self::$_defaultTldDns] + $this->_options;
         $this->setOptions($options);
+    }
+
+    /**
+     * Returns the tldDns option that new validators get when they do not set it
+     *
+     * @return boolean
+     */
+    public static function getDefaultValidateTldDns()
+    {
+        return self::$_defaultTldDns;
+    }
+
+    /**
+     * Sets the tldDns option that new validators get when they do not set it
+     *
+     * Validators created by other classes, such as the hostname validator of
+     * Zend_Validate_EmailAddress, follow this default too. A validator that is
+     * already created keeps its option.
+     *
+     * @param boolean $allowed Set allowed to false to reject unknown TLDs without a DNS lookup
+     * @return void
+     */
+    public static function setDefaultValidateTldDns($allowed)
+    {
+        self::$_defaultTldDns = (bool) $allowed;
     }
 
     /**
